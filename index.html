@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>抽奖活动</title>
+  <style>
+    :root{--bg:#0b1020;--card:#121a33;--text:#e8ecff;--muted:#aab2d5;--line:#263055;--btn:#6aa8ff;--btn2:#86f2c3;}
+    *{box-sizing:border-box;font-family: ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Arial;}
+    body{margin:0;background:radial-gradient(1200px 600px at 20% 10%, #1a2a6b33, transparent),radial-gradient(900px 500px at 90% 30%, #b21f1f22, transparent),var(--bg);color:var(--text);}
+    .wrap{max-width:980px;margin:0 auto;padding:28px 16px 56px;}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,#141d3a, #0f1630);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px #00000033;}
+    h1{margin:0 0 8px;font-size:24px}
+    h2{margin:0 0 8px;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px}
+    label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+    input,select{width:100%;padding:12px 12px;border-radius:12px;border:1px solid var(--line);background:#0b1228;color:var(--text);outline:none}
+    input:focus{border-color:#3b66ff}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:520px){.row{grid-template-columns:1fr}}
+    .btn{width:100%;padding:12px 14px;border-radius:14px;border:0;background:linear-gradient(90deg,var(--btn),#8c7bff);color:#081028;font-weight:800;cursor:pointer;margin-top:14px}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn2{background:linear-gradient(90deg,var(--btn2),#7ad8ff);color:#06101a}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;background:#0b1228;border:1px solid var(--line);color:var(--muted);font-size:12px}
+    .prizes{margin-top:8px;display:grid;gap:10px}
+    .prize{display:flex;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;background:#0b1228;border:1px solid var(--line)}
+    .prize b{color:var(--text)}
+    .prize span{color:var(--muted);font-size:12px}
+    .bar{height:10px;border-radius:999px;background:#0b1228;border:1px solid var(--line);overflow:hidden}
+    .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#86f2c3,#6aa8ff,#8c7bff);transition:width 1.2s ease}
+    .hint{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.6}
+    .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    .mini{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0b1228;color:var(--text);cursor:pointer}
+    .mini:hover{border-color:#3b66ff}
+    .modal{position:fixed;inset:0;background:#00000088;display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+    .modal.show{display:flex}
+    .modal .box{max-width:520px;width:100%;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,#141d3a,#0f1630);padding:18px}
+    .kvs{display:grid;gap:8px;margin:12px 0}
+    .kv{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:#0b1228;border:1px solid var(--line);border-radius:14px}
+    .kv small{color:var(--muted)}
+    .right-note{color:var(--muted);font-size:12px;line-height:1.6}
+    .admin-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+    .admin-table th,.admin-table td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;color:var(--text)}
+    .admin-table th{color:var(--muted);font-weight:700}
+    .tag{font-size:11px;color:#081028;background:#86f2c3;border-radius:999px;padding:2px 8px;font-weight:800}
+    .share{margin-top:10px;display:grid;gap:8px}
+    .share input{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🎉 抽奖活动页面</h1>
+        <div class="sub">填信息 → 点击开始抽奖 → 立即出结果。参与记录和库存保存在本浏览器本地。</div>
+        <div class="pill">📌 微信扫码想打开：需要把本页面部署到一个 https 网址，再生成二维码</div>
+      </div>
+      <div class="actions">
+        <button class="mini" id="btnAdmin">管理</button>
+        <button class="mini" id="btnCopyLink">复制当前链接</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>参与抽奖</h2>
+        <div class="sub">请如实填写信息（可按需改字段）。</div>
+
+        <div class="row">
+          <div>
+            <label>姓名 *</label>
+            <input id="name" placeholder="例如：张三" maxlength="20" />
+          </div>
+          <div>
+            <label>手机号（可选）</label>
+            <input id="phone" placeholder="例如：138xxxxxx" maxlength="20" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>学校/单位（可选）</label>
+            <input id="org" placeholder="例如：XX大学" maxlength="30" />
+          </div>
+          <div>
+            <label>备注（可选）</label>
+            <input id="note" placeholder="例如：现场活动/线上" maxlength="30" />
+          </div>
+        </div>
+
+        <label>是否同意用于本次活动登记 *</label>
+        <select id="consent">
+          <option value="yes">同意</option>
+          <option value="no">不同意</option>
+        </select>
+
+        <button class="btn btn2" id="btnDraw">开始抽奖</button>
+
+        <div style="margin-top:14px;">
+          <div class="sub" style="margin:0 0 8px;">抽奖进度</div>
+          <div class="bar"><i id="barFill"></i></div>
+          <div class="hint" id="statusText">等待开始…</div>
+        </div>
+
+        <div class="share">
+          <label style="margin:0;">当前页面网址（部署后复制给别人/用于生成二维码）</label>
+          <input id="pageUrl" readonly />
+          <div class="hint">如果你现在是本地打开（file://），微信扫码无法直接访问。部署到 https 后就可以。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>奖品与库存</h2>
+        <div class="sub">你可以在代码里改奖品名称、概率权重、库存。</div>
+        <div class="prizes" id="prizeList"></div>
+        <div class="right-note" style="margin-top:12px;">
+          <span class="tag">说明</span>
+          <div style="margin-top:8px;">
+            - 每次抽奖会消耗对应奖品库存（库存为0就不会再抽到）。<br/>
+            - 参与者数据保存在本地浏览器：换手机/换浏览器就不共享。<br/>
+            - 如果你要“统一后台数据”（所有人共用一个中奖名单），需要接服务器接口（我也能给你做）。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="box">
+      <h2 id="resultTitle">抽奖结果</h2>
+      <div class="kvs">
+        <div class="kv"><small>姓名</small><div id="rName"></div></div>
+        <div class="kv"><small>奖品</small><div id="rPrize" style="font-weight:900;"></div></div>
+        <div class="kv"><small>时间</small><div id="rTime"></div></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnClose">关闭</button>
+        <button class="btn btn2" id="btnAgain">再抽一次</button>
+      </div>
+      <div class="hint" style="margin-top:10px;">如需“每人只能抽一次”，在管理面板里可开启限制（已内置）。</div>
+    </div>
+  </div>
+
+  <div class="modal" id="adminModal">
+    <div class="box" style="max-width:860px;">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+        <div>
+          <h2 style="margin:0 0 8px;">管理面板</h2>
+          <div class="sub">查看参与者、导出CSV、重置数据、设置“每人仅一次”。</div>
+        </div>
+        <button class="mini" id="btnAdminClose">关闭</button>
+      </div>
+
+      <div class="row">
+        <div class="card" style="padding:14px;">
+          <div class="sub" style="margin:0 0 8px;">管理口令（默认：<b>admin123</b>，可在代码里改）</div>
+          <input id="adminPass" placeholder="输入口令解锁管理功能" />
+          <button class="btn" id="btnUnlock" style="margin-top:10px;">解锁</button>
+          <div class="hint" id="adminHint"></div>
+        </div>
+
+        <div class="card" style="padding:14px;">
+          <div class="sub" style="margin:0 0 8px;">设置</div>
+          <label style="margin:0 0 6px;">每人仅可抽一次（按“姓名+手机号”识别）</label>
+          <select id="onePerPerson">
+            <option value="on">开启</option>
+            <option value="off">关闭</option>
+          </select>
+          <div class="hint">建议现场活动开启，线上测试可关闭。</div>
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top:10px;">
+        <button class="mini" id="btnExport" disabled>导出CSV</button>
+        <button class="mini" id="btnReset" disabled>重置参与者与库存</button>
+        <button class="mini" id="btnResetStock" disabled>仅重置库存</button>
+      </div>
+
+      <table class="admin-table" id="table" style="margin-top:12px;">
+        <thead>
+          <tr>
+            <th>#</th><th>姓名</th><th>手机号</th><th>学校/单位</th><th>备注</th><th>奖品</th><th>时间</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+const ADMIN_PASSWORD = "admin123";
+const PRIZE_CONFIG = [
+  { name: "一等奖｜蓝牙耳机", weight: 2,  stock: 2 },
+  { name: "二等奖｜充电宝",   weight: 6,  stock: 6 },
+  { name: "三等奖｜小礼品",   weight: 18, stock: 18 },
+  { name: "参与奖｜谢谢参与", weight: 74, stock: 9999 }
+];
+
+const KEY = { prizes: "lottery_prizes_v1", participants: "lottery_participants_v1", settings: "lottery_settings_v1" };
+const el = (id)=>document.getElementById(id);
+
+function nowStr(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function safeText(s){ return (s ?? "").toString().trim(); }
+function rand01(){ const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 2**32; }
+
+function drawPrize(prizes){
+  const available = prizes.filter(p => p.stock > 0 && p.weight > 0);
+  if (!available.length) return null;
+  const total = available.reduce((a,p)=>a+p.weight,0);
+  let r = rand01() * total;
+  for(const p of available){ r -= p.weight; if (r <= 0) return p; }
+  return available[available.length-1];
+}
+
+function loadPrizes(){
+  const raw = localStorage.getItem(KEY.prizes);
+  if(raw){ try { return JSON.parse(raw); } catch(e){} }
+  const init = PRIZE_CONFIG.map(p => ({...p}));
+  localStorage.setItem(KEY.prizes, JSON.stringify(init));
+  return init;
+}
+function savePrizes(prizes){ localStorage.setItem(KEY.prizes, JSON.stringify(prizes)); }
+
+function loadParticipants(){
+  const raw = localStorage.getItem(KEY.participants);
+  if(raw){ try { return JSON.parse(raw); } catch(e){} }
+  localStorage.setItem(KEY.participants, JSON.stringify([]));
+  return [];
+}
+function saveParticipants(list){ localStorage.setItem(KEY.participants, JSON.stringify(list)); }
+
+function loadSettings(){
+  const raw = localStorage.getItem(KEY.settings);
+  if(raw){ try { return JSON.parse(raw); } catch(e){} }
+  const init = { onePerPerson: "on" };
+  localStorage.setItem(KEY.settings, JSON.stringify(init));
+  return init;
+}
+function saveSettings(s){ localStorage.setItem(KEY.settings, JSON.stringify(s)); }
+
+function participantKey(name, phone){ return `${safeText(name)}|${safeText(phone)}`.toLowerCase(); }
+function csvEscape(v){ const s = (v ?? "").toString(); if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`; return s; }
+
+const prizeList = el("prizeList");
+const btnDraw = el("btnDraw");
+const barFill = el("barFill");
+const statusText = el("statusText");
+const modal = el("modal");
+const adminModal = el("adminModal");
+
+function renderPrizes(){
+  const prizes = loadPrizes();
+  prizeList.innerHTML = prizes.map(p => `
+    <div class="prize">
+      <div>
+        <b>${p.name}</b><br/>
+        <span>权重：${p.weight}</span>
+      </div>
+      <div style="text-align:right">
+        <b>库存：${p.stock}</b><br/>
+        <span>${p.stock>0 ? "可抽" : "已抽完"}</span>
+      </div>
+    </div>
+  `).join("");
+}
+function renderAdminTable(){
+  const list = loadParticipants();
+  const tbody = el("tbody");
+  tbody.innerHTML = list.map((x,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${x.name}</td>
+      <td>${x.phone || ""}</td>
+      <td>${x.org || ""}</td>
+      <td>${x.note || ""}</td>
+      <td>${x.prize}</td>
+      <td>${x.time}</td>
+    </tr>
+  `).join("");
+}
+
+let drawing = false;
+async function doDraw(){
+  if(drawing) return;
+
+  const name = safeText(el("name").value);
+  const phone = safeText(el("phone").value);
+  const org = safeText(el("org").value);
+  const note = safeText(el("note").value);
+  const consent = el("consent").value;
+
+  if(!name){ statusText.textContent = "请先填写姓名。"; return; }
+  if(consent !== "yes"){ statusText.textContent = "需要同意用于本次活动登记，才能抽奖。"; return; }
+
+  const settings = loadSettings();
+  const participants = loadParticipants();
+  if(settings.onePerPerson === "on"){
+    const k = participantKey(name, phone);
+    const existed = participants.find(p => participantKey(p.name, p.phone) === k);
+    if(existed){
+      statusText.textContent = "你已经抽过一次啦（限制：每人一次）。如需取消限制：管理面板→设置。";
+      return;
+    }
+  }
+
+  drawing = true;
+  btnDraw.disabled = true;
+  statusText.textContent = "正在抽奖中…";
+  barFill.style.width = "0%";
+  await new Promise(r=>setTimeout(r, 60));
+  barFill.style.width = "100%";
+  await new Promise(r=>setTimeout(r, 1200));
+
+  const prizes = loadPrizes();
+  const picked = drawPrize(prizes);
+  if(!picked){
+    statusText.textContent = "抱歉：当前奖品都抽完了。";
+    drawing = false; btnDraw.disabled = false; barFill.style.width = "0%";
+    return;
+  }
+
+  const idx = prizes.findIndex(p => p.name === picked.name);
+  prizes[idx].stock = Math.max(0, prizes[idx].stock - 1);
+  savePrizes(prizes);
+
+  const record = { name, phone, org, note, prize: picked.name, time: nowStr() };
+  participants.unshift(record);
+  saveParticipants(participants);
+
+  el("resultTitle").textContent = "🎊 恭喜中奖！";
+  el("rName").textContent = name;
+  el("rPrize").textContent = picked.name;
+  el("rTime").textContent = record.time;
+  modal.classList.add("show");
+
+  statusText.textContent = "抽奖完成。";
+  drawing = false;
+  btnDraw.disabled = false;
+
+  renderPrizes();
+  renderAdminTable();
+}
+
+let adminUnlocked = false;
+function setAdminEnabled(v){
+  adminUnlocked = v;
+  el("btnExport").disabled = !v;
+  el("btnReset").disabled = !v;
+  el("btnResetStock").disabled = !v;
+  el("adminHint").textContent = v ? "已解锁 ✅" : "未解锁：导出/重置功能不可用。";
+}
+function openAdmin(){
+  adminModal.classList.add("show");
+  renderAdminTable();
+  const settings = loadSettings();
+  el("onePerPerson").value = settings.onePerPerson || "on";
+  setAdminEnabled(false);
+  el("adminPass").value = "";
+}
+function closeAdmin(){ adminModal.classList.remove("show"); }
+
+btnDraw.addEventListener("click", doDraw);
+el("btnClose").addEventListener("click", ()=>modal.classList.remove("show"));
+el("btnAgain").addEventListener("click", ()=>{ modal.classList.remove("show"); doDraw(); });
+
+el("btnAdmin").addEventListener("click", openAdmin);
+el("btnAdminClose").addEventListener("click", closeAdmin);
+
+el("btnUnlock").addEventListener("click", ()=>{
+  const pass = safeText(el("adminPass").value);
+  if(pass === ADMIN_PASSWORD) setAdminEnabled(true);
+  else setAdminEnabled(false);
+});
+
+el("onePerPerson").addEventListener("change", ()=>{
+  const s = loadSettings();
+  s.onePerPerson = el("onePerPerson").value;
+  saveSettings(s);
+});
+
+el("btnExport").addEventListener("click", ()=>{
+  if(!adminUnlocked) return;
+  const list = loadParticipants();
+  const header = ["姓名","手机号","学校/单位","备注","奖品","时间"];
+  const rows = list.map(x => [x.name,x.phone,x.org,x.note,x.prize,x.time].map(csvEscape).join(","));
+  const csv = [header.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `抽奖参与者_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+el("btnReset").addEventListener("click", ()=>{
+  if(!adminUnlocked) return;
+  if(!confirm("确定要重置：参与者记录 + 库存 吗？")) return;
+  localStorage.removeItem(KEY.participants);
+  localStorage.removeItem(KEY.prizes);
+  loadParticipants(); loadPrizes();
+  renderPrizes(); renderAdminTable();
+  alert("已重置完成。");
+});
+
+el("btnResetStock").addEventListener("click", ()=>{
+  if(!adminUnlocked) return;
+  if(!confirm("确定要仅重置库存吗？参与者记录不会删除。")) return;
+  localStorage.removeItem(KEY.prizes);
+  loadPrizes();
+  renderPrizes();
+  alert("库存已重置。");
+});
+
+el("btnCopyLink").addEventListener("click", async ()=>{
+  try{
+    await navigator.clipboard.writeText(location.href);
+    alert("已复制链接！");
+  }catch(e){
+    alert("复制失败：某些浏览器需要 HTTPS 或允许剪贴板权限。");
+  }
+});
+
+(function init(){
+  renderPrizes();
+  renderAdminTable();
+  statusText.textContent = "已就绪：填写信息后点击开始抽奖。";
+  el("pageUrl").value = location.href;
+})();
+</script>
+</body>
+</html>
